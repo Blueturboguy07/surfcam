@@ -8,10 +8,20 @@ const fs = require('fs');
 const path = require('path');
 // The publik module: Sign in with publik at start-up and usage counts (publik.cjs). The gate window
 // (publik-gate.cjs) shows before the camera prompt and before the game window.
-const { ensureSignedIn } = require('./publik.cjs');
+const { ensureSignedIn, readCredential, APP_SLUG } = require('./publik.cjs');
 const { electronGateUI } = require('./publik-gate.cjs');
 // Signed self-updates (publik-updater.cjs, see docs/updates.md).
 const { startUpdates } = require('./publik-updater.cjs');
+
+// "Report a Bug": the Help menu, the Dock menu, the Windows taskbar menu and the call to publik. It must run
+// before the first menu and the first window.
+const { setupReport } = require('./electron-report.cjs');
+if (process.platform === 'win32') app.setAppUserModelId('com.publik.surfcam'); // build.appId: the taskbar menu belongs to the shortcut
+// The taskbar menu starts SurfCam again with --report-a-bug: the running copy opens the page, the second one ends.
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy && process.argv.includes('--report-a-bug')) app.exit(0);
+const testServer = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.PUBLIK_ORIGIN || '') && process.env.PUBLIK_ORIGIN; // tests only
+setupReport({ slug: APP_SLUG, app: 'SurfCam', key: () => readCredential()?.key, url: testServer ? `${testServer}/api/report` : undefined });
 
 const ROOT = __dirname;
 const MIME = {
@@ -124,6 +134,10 @@ app.whenReady().then(async () => {
     width: 1280, height: 900, title: 'SurfCam', backgroundColor: '#000',
     webPreferences: { webviewTag: true, contextIsolation: true, nodeIntegration: false, preload: path.join(ROOT, 'preload.js') },
   });
+  // A click or a key in the game: the HUD takes the top right button off the game (renderer/app.js).
+  win.webContents.on('did-attach-webview', (_e, game) => game.on('input-event', (_ev, input) => {
+    if (['mouseDown', 'keyDown', 'rawKeyDown'].includes(input.type) && !win.isDestroyed()) win.webContents.send('game-played');
+  }));
   win.loadURL(`http://127.0.0.1:${port}/renderer/index.html`);
   win.on('closed', () => app.quit());
   console.log('[surfcam] HUD at http://127.0.0.1:' + port);

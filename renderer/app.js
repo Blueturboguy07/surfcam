@@ -7,11 +7,26 @@ const statusEl = $('status'), flashEl = $('flash'), laneSpans = [...document.que
 const log = (...a) => { console.log(...a); window.surf?.log(...a); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ---------- Report a Bug ----------
+// One button at the end of the HUD row, and one at the top right of the window while no run can be going:
+// the game is loading, did not load, or nobody used it yet. It never lies over a game that runs.
+const REPORT_COLORS = { bg: '#111111', surface: '#262626', text: '#eeeeee', muted: '#a3a3a3', line: '#484848', font: 'ui-monospace, Menlo, monospace' };
+const visited = [];
+const visit = (page) => { if (visited.at(-1) !== page) visited.push(page); };
+let leaveTopRight = null;
+const showTopRight = () => { leaveTopRight ??= PublikReport.mount({ colors: REPORT_COLORS }); };
+const hideTopRight = () => { leaveTopRight?.(); leaveTopRight = null; };
+PublikReport.mount({ target: '#buttons', colors: REPORT_COLORS, pages: () => visited });
+visit('start');
+showTopRight();
+window.surfGame?.onPlayed(() => { visit('game'); hideTopRight(); });
+
 // ---------- output layer. Temporary: synthesized keystrokes into the Poki webview. ----------
 // Swap this object for a direct game binding once the game is ours.
 class KeystrokeOutput {
   constructor(view) { this.view = view; this.sent = 0; }
   async tap(keyCode) {
+    if (keyCode === 'Up' || keyCode === 'Space') { visit('game'); hideTopRight(); } // the keys that start a run
     await this.view.sendInputEvent({ type: 'keyDown', keyCode });
     await sleep(40);
     await this.view.sendInputEvent({ type: 'keyUp', keyCode });
@@ -82,7 +97,8 @@ async function applyGameOnly() {
 }
 game.addEventListener('dom-ready', () => { log('game dom-ready', game.getURL()); gameOnlyKey = null; applyGameOnly(); });
 game.addEventListener('did-navigate-in-page', () => applyGameOnly());
-game.addEventListener('did-navigate', (e) => log('game navigated', e.url));
+game.addEventListener('did-navigate', (e) => { log('game navigated', e.url); visit('start'); showTopRight(); });
+game.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode !== -3) { PublikReport.note(`The game did not load: ${e.errorDescription} (${e.errorCode})`); showTopRight(); } });
 
 // ---------- buttons ----------
 $('btnKeys').onclick = () => { keysOn = !keysOn; $('btnKeys').textContent = 'Keys ' + (keysOn ? 'ON' : 'OFF'); $('btnKeys').className = keysOn ? 'on' : 'off'; };
@@ -115,7 +131,7 @@ function flash(text, cls = 'manual') {
   setTimeout(() => { if (performance.now() - lastEventT > 350) flashEl.className = ''; }, 400);
 }
 $('btnStart').onclick = manual.start; $('btnLeft').onclick = manual.left; $('btnRight').onclick = manual.right; $('btnUp').onclick = manual.jump; $('btnDown').onclick = manual.duck;
-$('btnSettings').onclick = () => { const p = $('settings'); p.hidden = !p.hidden; $('btnSettings').className = p.hidden ? '' : 'on'; };
+$('btnSettings').onclick = () => { const p = $('settings'); p.hidden = !p.hidden; if (!p.hidden) visit('settings'); $('btnSettings').className = p.hidden ? '' : 'on'; };
 $('btnReset').onclick = () => {
   try { for (const k of ['laneCenterHalf', 'jumpScale', 'duckScale']) localStorage.removeItem(k); } catch {}
   ctrl.setLaneCenterHalf(CONFIGURED.laneCenterHalf); setLaneWidth(0);
@@ -129,6 +145,7 @@ $('btnReset').onclick = () => {
   log('settings reset to defaults');
 };
 window.addEventListener('keydown', (e) => {
+  if (e.target.localName === 'publik-report') return; // typing in the report sends no game keys
   if (e.key === 'k') $('btnKeys').click();
   if (e.key === 'c') $('btnCenter').click();
   if (e.key === 'f') focusGame();
@@ -245,4 +262,4 @@ async function main() {
   };
   requestAnimationFrame(loop);
 }
-main().catch((e) => { log('fatal', String(e)); statusEl.textContent = 'ERROR: ' + e.message; });
+main().catch((e) => { log('fatal', String(e)); statusEl.textContent = 'ERROR: ' + e.message; PublikReport.note(e.message); showTopRight(); });
