@@ -32,7 +32,7 @@ REPO=Blueturboguy07/surfcam
 BRANCH=main
 BUNDLE_ID=com.publik.surfcam
 IDENTITY='Developer ID Application: Mann Bellani (R5R3ZS54LV)'
-NOTARY_PROFILE=publik
+NOTARY_PROFILE="${NOTARY_PROFILE:-publik-asc}"
 KEY_SERVICE=publik-update-key
 DR_EXPECTED='identifier "com.publik.surfcam" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = R5R3ZS54LV'
 

@@ -6,3 +6,13 @@ contextBridge.exposeInMainWorld('surf', {
   gameFrames: (wcId) => ipcRenderer.invoke('game-frames', wcId),
   gameEval: (wcId, match, code) => ipcRenderer.invoke('game-eval', { wcId, match, code }),
 });
+
+// "Report a Bug" (electron-report.cjs): the call to publik and the menu items go through the main process.
+contextBridge.exposeInMainWorld('publikReportBridge', {
+  info: ipcRenderer.sendSync('publik-report:info'),
+  send: (report) => ipcRenderer.invoke('publik-report:send', report),
+  keep: (draft) => ipcRenderer.send('publik-report:draft', draft),
+  onOpen: (open) => { ipcRenderer.on('publik-report:open', () => open()); ipcRenderer.send('publik-report:ready'); },
+});
+// The person used the game (a click or a key in it): the top right button must leave the game.
+contextBridge.exposeInMainWorld('surfGame', { onPlayed: (cb) => ipcRenderer.on('game-played', () => cb()) });

@@ -13,7 +13,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 
 #flash.jump { background: #60a5fa; color: #000; opacity: 1; }
 #flash.duck { background: #f59e0b; color: #000; opacity: 1; }
 #status { margin: 0; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,.72); white-space: pre-wrap; }
-#buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+#buttons { display: grid; grid-template-columns: repeat(6, minmax(max-content, 1fr)) 32px; gap: 3px; align-items: center; }
 #buttons button, #settings button { padding: 3px 2px; border: 0; border-radius: 4px; background: rgba(255,255,255,.2); color: #fff; font: inherit; font-size: 9px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 #settings[hidden] { display: none; }
 #settings { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 6px; background: rgba(0,0,0,.6); }
@@ -26,3 +26,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 
 #buttons button.off { background: #ef4444; color: #fff; font-weight: 700; }
 #manual button:active { background: #60a5fa; color: #000; }
 #flash.manual { background: #a78bfa; color: #000; opacity: 1; }
+
+/* The game draws its own buttons in the top right corner (up to about 11% of the height): stand below them. */
+publik-report[floating] { --pr-top: max(84px, 16vh) !important; }

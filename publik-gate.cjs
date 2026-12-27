@@ -14,9 +14,14 @@
 // Closing the gate window before the gate resolves quits the app: there is no way past it.
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const { join } = require("node:path");
+const { readFileSync } = require("node:fs");
 
 const PRELOAD = join(__dirname, "publik-gate-preload.cjs");
 const CHANNEL = "publik-gate:press";
+// "Report a Bug" on the sign-in page: a person who cannot sign in must be able to report that. The page is a
+// data: address and cannot load a file, so the script goes into it.
+const REPORT = readFileSync(join(__dirname, "renderer", "publik-report.js"), "utf8");
+const REPORT_COLORS = { light: { bg: "#fafafa", surface: "#ededed", text: "#1b1b1b" }, dark: { bg: "#1e1e1e", surface: "#2c2c2c", text: "#ececec", line: "#484848" } };
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -54,7 +59,7 @@ function page(screen, appName) {
 <p>${esc(screen.body)}</p>
 ${screen.note ? `<p class="note">${esc(screen.note)}</p>` : ""}
 <div class="buttons">${buttons}</div>
-</main><script>
+</main><script>${REPORT}</script><script>PublikReport.mount({ pages: ["${esc(screen.id)}"], colors: ${JSON.stringify(REPORT_COLORS)} });</script><script>
   for (const b of document.querySelectorAll("button")) {
     b.addEventListener("click", () => { if (window.publikGate) window.publikGate.press(b.dataset.action); });
   }
