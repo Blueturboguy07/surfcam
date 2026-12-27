@@ -14,6 +14,8 @@ test('Report a Bug: in the app files, both windows and the packed files', () => 
   assert.match(read('renderer/app.js'), /target: '#buttons'/);
   for (const f of ['preload.js', 'publik-gate-preload.cjs']) assert.match(read(f), /publikReportBridge/);
   assert.match(read('publik-gate.cjs'), /PublikReport\.mount/);
+  // the game has its sound button in the corner: the top right button stands below it
+  assert.match(read('renderer/style.css'), /publik-report\[floating\] \{ --pr-top:/);
   // the sign-in page puts this file into a <script> tag
   assert.doesNotMatch(read('renderer/publik-report.js'), /<\/script/i);
 });
