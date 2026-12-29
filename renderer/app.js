@@ -15,7 +15,8 @@ const visited = [];
 const visit = (page) => { if (visited.at(-1) !== page) visited.push(page); };
 let leaveTopRight = null;
 const showTopRight = () => { leaveTopRight ??= PublikReport.mount({ colors: REPORT_COLORS }); };
-const hideTopRight = () => { leaveTopRight?.(); leaveTopRight = null; };
+// A run that starts takes the step away too; it comes again when no run is going.
+const hideTopRight = () => { if (!leaveTopRight) return; leaveTopRight(); leaveTopRight = null; showStep(); };
 PublikReport.mount({ target: '#buttons', colors: REPORT_COLORS, pages: () => visited });
 visit('start');
 showTopRight();
@@ -262,4 +263,9 @@ async function main() {
   };
   requestAnimationFrame(loop);
 }
+// "Found a bug? Have an idea?": one time, when the camera and the model are ready (or failed) and no run is going.
+function showStep() {
+  PublikReport.step({ store: window.surfStep, place: 'at the top right, or in the button row,', ready: () => Boolean(leaveTopRight) && (modelReady || statusEl.textContent.startsWith('ERROR')) });
+}
+showStep();
 main().catch((e) => { log('fatal', String(e)); statusEl.textContent = 'ERROR: ' + e.message; PublikReport.note(e.message); showTopRight(); });
