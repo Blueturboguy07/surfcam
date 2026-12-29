@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld('publikReportBridge', {
   keep: (draft) => ipcRenderer.send('publik-report:draft', draft),
   onOpen: (open) => { ipcRenderer.on('publik-report:open', () => open()); ipcRenderer.send('publik-report:ready'); },
 });
+contextBridge.exposeInMainWorld('surfStep', { get: () => ipcRenderer.invoke('feedback-step:get'), set: () => ipcRenderer.invoke('feedback-step:set') });
 // The person used the game (a click or a key in it): the top right button must leave the game.
 contextBridge.exposeInMainWorld('surfGame', { onPlayed: (cb) => ipcRenderer.on('game-played', () => cb()) });

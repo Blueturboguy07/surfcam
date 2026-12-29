@@ -23,6 +23,12 @@ if (!firstCopy && process.argv.includes('--report-a-bug')) app.exit(0);
 const testServer = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.PUBLIK_ORIGIN || '') && process.env.PUBLIK_ORIGIN; // tests only
 setupReport({ slug: APP_SLUG, app: 'SurfCam', key: () => readCredential()?.key, url: testServer ? `${testServer}/api/report` : undefined });
 
+// The step "Found a bug? Have an idea?" shows one time for each install. The page has another address at each start
+// (a free port), so its localStorage forgets: a file keeps it.
+const stepFile = () => path.join(app.getPath('userData'), 'publik-feedback-step');
+ipcMain.handle('feedback-step:get', () => fs.existsSync(stepFile()));
+ipcMain.handle('feedback-step:set', () => fs.writeFileSync(stepFile(), '1'));
+
 const ROOT = __dirname;
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
