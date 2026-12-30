@@ -28,6 +28,10 @@ setupReport({ slug: APP_SLUG, app: 'SurfCam', key: () => readCredential()?.key, 
 const stepFile = () => path.join(app.getPath('userData'), 'publik-feedback-step');
 ipcMain.handle('feedback-step:get', () => fs.existsSync(stepFile()));
 ipcMain.handle('feedback-step:set', () => fs.writeFileSync(stepFile(), '1'));
+// The settings of the page (lanes, jump, duck): a file keeps them, for the same reason.
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+ipcMain.on('settings:get', (e) => { try { e.returnValue = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { e.returnValue = {}; } });
+ipcMain.on('settings:set', (_e, s) => { try { fs.writeFileSync(settingsFile(), JSON.stringify(s)); } catch (e) { console.log('[surfcam] settings not kept:', e.message); } });
 
 const ROOT = __dirname;
 const MIME = {

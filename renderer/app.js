@@ -105,15 +105,19 @@ game.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode
 $('btnKeys').onclick = () => { keysOn = !keysOn; $('btnKeys').textContent = 'Keys ' + (keysOn ? 'ON' : 'OFF'); $('btnKeys').className = keysOn ? 'on' : 'off'; };
 $('btnCenter').onclick = () => { gameLane = 1; desiredLane = ctrl.lane; syncLane(); };
 $('btnFocus').onclick = focusGame;
-const setLaneWidth = (delta) => { const v = ctrl.setLaneCenterHalf(ctrl.o.laneCenterHalf + delta); $('btnLaneN').textContent = `Lanes ${Math.round(v * 200)}% ▸ narrower`; try { localStorage.setItem('laneCenterHalf', v); } catch {} };
+// The page has another address at each start (a free port), so its localStorage forgets. A file keeps the settings (main.js).
+const saved = { ...window.surfSettings?.get() };
+const save = (name, v) => { saved[name] = v; window.surfSettings?.set(saved); };
+const setLaneWidth = (delta) => { const v = ctrl.setLaneCenterHalf(ctrl.o.laneCenterHalf + delta); $('btnLaneN').textContent = `Lanes ${Math.round(v * 200)}% ▸ narrower`; if (delta) save('laneCenterHalf', v); };
 $('btnLaneN').onclick = () => setLaneWidth(-0.02);
 $('btnLaneW').onclick = () => setLaneWidth(+0.02);
-try { const v = parseFloat(localStorage.getItem('laneCenterHalf')); if (Number.isFinite(v)) { ctrl.setLaneCenterHalf(v); setLaneWidth(0); } } catch {}
-const setJump = (delta) => { const v = ctrl.setJumpScale(ctrl.o.jumpScale + delta); $('btnJumpLess').textContent = `Jump ${Math.round(v * 100)}% ▸ less`; try { localStorage.setItem('jumpScale', v); } catch {} };
-const setDuck = (delta) => { const v = ctrl.setDuckScale(ctrl.o.duckScale + delta); $('btnDuckLess').textContent = `Duck ${Math.round(v * 100)}% ▸ less`; try { localStorage.setItem('duckScale', v); } catch {} };
+if (Number.isFinite(saved.laneCenterHalf)) { ctrl.setLaneCenterHalf(saved.laneCenterHalf); setLaneWidth(0); }
+const setJump = (delta) => { const v = ctrl.setJumpScale(ctrl.o.jumpScale + delta); $('btnJumpLess').textContent = `Jump ${Math.round(v * 100)}% ▸ less`; if (delta) save('jumpScale', v); };
+const setDuck = (delta) => { const v = ctrl.setDuckScale(ctrl.o.duckScale + delta); $('btnDuckLess').textContent = `Duck ${Math.round(v * 100)}% ▸ less`; if (delta) save('duckScale', v); };
 $('btnJumpLess').onclick = () => setJump(-0.05); $('btnJumpMore').onclick = () => setJump(+0.05);
 $('btnDuckLess').onclick = () => setDuck(-0.1); $('btnDuckMore').onclick = () => setDuck(+0.1);
-try { const j = parseFloat(localStorage.getItem('jumpScale')); if (Number.isFinite(j)) ctrl.setJumpScale(j); const d = parseFloat(localStorage.getItem('duckScale')); if (Number.isFinite(d)) ctrl.setDuckScale(d); } catch {}
+if (Number.isFinite(saved.jumpScale)) ctrl.setJumpScale(saved.jumpScale);
+if (Number.isFinite(saved.duckScale)) ctrl.setDuckScale(saved.duckScale);
 setJump(0); setDuck(0);
 $('btnGameOnly').onclick = () => { gameOnly = !gameOnly; $('btnGameOnly').textContent = 'Game only: ' + (gameOnly ? 'ON' : 'OFF'); $('btnGameOnly').className = gameOnly ? 'on' : ''; applyGameOnly(); };
 $('btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); };
@@ -134,7 +138,7 @@ function flash(text, cls = 'manual') {
 $('btnStart').onclick = manual.start; $('btnLeft').onclick = manual.left; $('btnRight').onclick = manual.right; $('btnUp').onclick = manual.jump; $('btnDown').onclick = manual.duck;
 $('btnSettings').onclick = () => { const p = $('settings'); p.hidden = !p.hidden; if (!p.hidden) visit('settings'); $('btnSettings').className = p.hidden ? '' : 'on'; };
 $('btnReset').onclick = () => {
-  try { for (const k of ['laneCenterHalf', 'jumpScale', 'duckScale']) localStorage.removeItem(k); } catch {}
+  for (const k of ['laneCenterHalf', 'jumpScale', 'duckScale']) save(k, undefined);
   ctrl.setLaneCenterHalf(CONFIGURED.laneCenterHalf); setLaneWidth(0);
   ctrl.setJumpScale(CONFIGURED.jumpScale); setJump(0);
   ctrl.setDuckScale(CONFIGURED.duckScale); setDuck(0);
